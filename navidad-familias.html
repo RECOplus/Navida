@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cuenta regresiva de Navidad</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;cursor:none;background:#030817}
+body{font-family:'Cormorant Garamond',Georgia,serif;color:#eef2fa;font-variant-numeric:lining-nums tabular-nums}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+#esferas{position:fixed;top:0;left:3vw;right:3vw;display:flex;justify-content:space-between}
+.e{width:19vw;transform-origin:50% 0;animation:v 4s ease-in-out infinite alternate;text-align:center}
+.e:nth-child(even){animation-delay:-4s}
+.e i{display:block;width:3px;height:2.4vw;margin:auto;background:#e5c36c}
+.e:nth-child(even) i{height:4.4vw}
+.e b{display:block;width:3.6vw;height:1.6vw;margin:auto;border-radius:.4vw;background:linear-gradient(90deg,#7a5a1c,#ffeaa8,#8a6822)}
+.e div{width:19vw;height:19vw;border-radius:50%;display:flex;flex-direction:column;justify-content:center;color:#0a1438;text-shadow:0 2px 0 #ffffffaa;border:.35vw double #fff8;background:radial-gradient(circle at 35% 28%,#fff,#ffe29a 25%,#e0ad43 62%,#8a621c);box-shadow:0 0 3vw #f0c15a88}
+.e:nth-child(even) div{background:radial-gradient(circle at 35% 28%,#fff,#e8eef8 30%,#aebbd2 65%,#5d6b88);box-shadow:0 0 3vw #b9ccf088}
+.e span{font-size:2.1vw;font-weight:600}
+.e strong{font-size:6vw;line-height:1}
+@keyframes v{from{transform:rotate(-2deg)}to{transform:rotate(2deg)}}
+#panel{position:fixed;right:3vw;bottom:2.5vw;width:60vw;text-align:center}
+h1{font-weight:700;font-size:3.6vw;color:#ffe7a6;text-shadow:0 0 1.5vw #e8b852}
+#reloj{display:flex;gap:1.2vw;margin:1vw 0}
+.u{flex:1;padding:.5vw 0 1vw;border-radius:1.2vw;border:2px solid #d4a544;background:#07102bcc;box-shadow:0 0 2vw #d4a54455}
+.n{font-size:9vw;font-weight:700;line-height:1.05;color:#fff;text-shadow:0 0 1.5vw #ffd573}
+.n.c{animation:c .7s ease-out}
+@keyframes c{from{opacity:.15;transform:translateY(-18%)}}
+.l{font-size:2vw;color:#e5c988}
+p{font-size:1.8vw;color:#cbd6ea}
+#fin{display:none}
+#fin h1{font-size:7.6vw;white-space:nowrap}
+#fin p{font-size:2.6vw}
+#gigante{position:fixed;inset:0;display:none;align-items:center;justify-content:center;font-size:36vw;font-weight:700;color:#fff6d8;background:#030817bb;text-shadow:0 0 5vw #ffc94d}
+#gigante.ver{display:flex}
+body.navidad #antes{display:none}
+body.navidad #fin{display:block}
+body.navidad .e div{animation:l 2s ease-in-out infinite}
+body.navidad .e:nth-child(2) div{animation-delay:.5s}
+body.navidad .e:nth-child(3) div{animation-delay:1s}
+body.navidad .e:nth-child(4) div{animation-delay:1.5s}
+@keyframes l{25%{transform:scale(1.07);filter:brightness(1.25)}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<header id="esferas"><div class="e"><i></i><b></b><div><span>Familia</span><strong>Ortiz</strong></div></div><div class="e"><i></i><b></b><div><span>Familia</span><strong>Tapia</strong></div></div><div class="e"><i></i><b></b><div><span>Familia</span><strong>Smith</strong></div></div><div class="e"><i></i><b></b><div><span>Familia</span><strong>Pinto</strong></div></div></header>
+<div id="gigante"></div>
+<main id="panel">
+  <section id="antes">
+    <h1>La Navidad llega en</h1>
+    <div id="reloj">
+      <div class="u"><div class="n">00</div><div class="l">Días</div></div>
+      <div class="u"><div class="n">00</div><div class="l">Horas</div></div>
+      <div class="u"><div class="n">00</div><div class="l">Minutos</div></div>
+      <div class="u"><div class="n">00</div><div class="l">Segundos</div></div>
+    </div>
+    <p>25 de diciembre, medianoche en Panamá</p>
+  </section>
+  <section id="fin">
+    <h1>¡FELIZ<br>NAVIDAD!</h1>
+    <p>Que la paz y la alegría llenen tu hogar</p>
+  </section>
+</main>
+<script>
+(function(){
+// Medianoche de Panamá (UTC-5). Para probar el final, abre el archivo con #prueba
+var META = location.hash==='#prueba' ? Date.now()+10000 : Date.parse('2026-12-25T00:00:00-05:00');
+var nums=document.querySelectorAll('.n'), panel=document.getElementById('panel');
+var cv=document.getElementById('c'), g=cv.getContext('2d');
+var W,H,fiesta=false, R=Math.random, TAU=Math.PI*2;
+
+function tick(){
+  var s=Math.max(0,Math.ceil((META-Date.now())/1000));
+  var v=[s/86400|0,(s/3600|0)%24,(s/60|0)%60,s%60];
+  v.forEach(function(x,i){
+    var t=(x<10?'0':'')+x, e=nums[i];
+    if(e.textContent!==t){e.textContent=t;e.classList.remove('c');void e.offsetWidth;e.classList.add('c');}
+  });
+  var gi=document.getElementById('gigante');gi.textContent=s;gi.classList.toggle('ver',s>0&&s<=10);
+  if(!s&&!fiesta){fiesta=true;document.body.classList.add('navidad');}
+  setTimeout(tick,1000-Date.now()%1000+10);
+}
+
+// Imágenes prerenderizadas: se dibujan una vez y se reutilizan
+function lienzo(w,h,fn){var c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'));return c;}
+function rama(tono,escarcha){return lienzo(128,96,function(x){
+  x.lineCap='round';
+  for(var i=0;i<240;i++){
+    var t=R(), px=64+(R()-.5)*100*t, py=10+t*60;
+    x.strokeStyle=R()<escarcha?'rgba(215,230,245,.85)':'hsl('+(150+R()*25)+',45%,'+(tono+R()*12)+'%)';
+    x.lineWidth=1+R()*1.3;x.beginPath();x.moveTo(px,py);
+    x.lineTo(px+(px-64)*.3+(R()-.5)*14,py+7+R()*15);x.stroke();
+  }
+});}
+function bola(a,b,c){return lienzo(64,64,function(x){
+  var d=x.createRadialGradient(22,20,2,32,32,30);
+  d.addColorStop(0,'#fff');d.addColorStop(.2,a);d.addColorStop(.65,b);d.addColorStop(.9,c);d.addColorStop(1,a);
+  x.fillStyle=d;x.beginPath();x.arc(32,32,30,0,TAU);x.fill();
+});}
+function brillo(col){return lienzo(64,64,function(x){
+  var d=x.createRadialGradient(32,32,0,32,32,32);
+  d.addColorStop(0,'#fff');d.addColorStop(.15,'rgba('+col+',.9)');d.addColorStop(.45,'rgba('+col+',.2)');d.addColorStop(1,'rgba('+col+',0)');
+  x.fillStyle=d;x.fillRect(0,0,64,64);
+});}
+var ramas=[rama(8,.02),rama(14,.07),rama(21,.13)];
+var oro=bola('#ffe6a1','#c08f2e','#4d3308'), plata=bola('#eef3fb','#8d9bb3','#2d3850');
+var gOro=brillo('255,200,90'), gPlata=brillo('190,215,255');
+
+// Árbol: cada elemento tiene altura (t: 0 punta, 1 base), ángulo y radio
+var items=[];
+function add(tipo,n,rmin,rmax){for(var i=0;i<n;i++){
+  var t=Math.pow((i+.5)/n,.65);
+  items.push({k:tipo,t:t,a:i*2.39996+tipo,r:rmin+R()*(rmax-rmin),f:R()*TAU,o:i%2,x:0,y:0,z:0});
+}}
+add(0,620,.45,1);add(1,75,.92,1.04);add(2,170,.95,1.1);
+// Guirnalda plateada en espiral
+for(var i=0;i<230;i++){var t=.12+.85*i/230;items.push({k:3,t:t,a:t*26,r:1.03,f:i,o:1,x:0,y:0,z:0});}
+
+var nieve=[],chispas=[],cielo=[];
+for(i=0;i<320;i++)nieve.push({x:R(),y:R(),z:.2+R()*.8,f:R()*TAU});
+for(i=0;i<130;i++)cielo.push({x:R(),y:R()*.8,f:R()*TAU,s:R()});
+
+var fondo;
+function medir(){
+  // Tope de 1920 px de ancho: en 4K se escala y sigue fluido
+  W=Math.min(innerWidth,1920);H=W*innerHeight/innerWidth;cv.width=W;cv.height=H;
+  fondo=lienzo(W,H,function(x){
+    var d=x.createLinearGradient(0,0,0,H);d.addColorStop(0,'#020510');d.addColorStop(.6,'#0a1740');d.addColorStop(1,'#132757');
+    x.fillStyle=d;x.fillRect(0,0,W,H);
+    x.globalAlpha=.22;x.drawImage(gPlata,-W*.08,-H*.1,W*.7,H*1.2);
+    x.globalAlpha=.1;x.drawImage(gOro,W*.45,H*.1,W*.65,H);
+    x.globalAlpha=.3;x.drawImage(gPlata,-W*.1,H*.82,W*.75,H*.3);
+    x.globalAlpha=.8;x.drawImage(gPlata,W*.27,H*.36,H*.22,H*.22);
+    x.globalAlpha=1;x.fillStyle='#eef3fb';x.beginPath();x.arc(W*.27+H*.11,H*.47,H*.035,0,TAU);x.fill();
+    function colina(y,c){x.fillStyle=c;x.beginPath();x.moveTo(0,H);x.lineTo(0,H*y);x.bezierCurveTo(W*.3,H*(y-.12),W*.6,H*(y+.1),W,H*(y-.05));x.lineTo(W,H);x.fill();}
+    colina(.82,'#263d70');
+    for(var i=0;i<14;i++){var px=W*(.33+i*.049),py=H*(.82+(i%3)*.015),a=H*.035;
+      x.fillStyle='#0b1533';x.fillRect(px,py,a*1.3,a);
+      x.fillStyle='#dfe8f7';x.beginPath();x.moveTo(px-a*.2,py);x.lineTo(px+a*.65,py-a*.7);x.lineTo(px+a*1.5,py);x.fill();
+      x.fillStyle='#ffcf6b';x.fillRect(px+a*.25,py+a*.3,a*.25,a*.3);x.fillRect(px+a*.8,py+a*.3,a*.25,a*.3);}
+    colina(.93,'#9fb2d8');
+  });
+}
+function img(s,x,y,w,h){g.drawImage(s,x-w/2,y-h/2,w,h);}
+function caja(x,y,w,h,col,cinta){
+  var d=g.createLinearGradient(x,0,x+w,0);d.addColorStop(0,col);d.addColorStop(.45,'#f6f1e2');d.addColorStop(.6,col);d.addColorStop(1,'#18213d');
+  g.fillStyle=d;g.fillRect(x,y,w,h);g.fillStyle=cinta;g.fillRect(x+w*.43,y,w*.14,h);g.fillRect(x,y,w,h*.16);
+}
+function estrella(x,y,r,rot){
+  g.beginPath();
+  for(var i=0;i<10;i++){var a=i*Math.PI/5-Math.PI/2+rot,q=i%2?r*.43:r;g.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q);}
+  g.closePath();g.fillStyle='#ffe29a';g.fill();
+}
+
+// Trineo de Santa: cruza el cielo cada 25 segundos (el primero a los 3)
+function trineo(T,u){
+  var f=((T+22)%25)/11;if(f>1)return;
+  var x=-450*u+f*(W+900*u),y=H*.46-Math.sin(f*Math.PI)*H*.08;
+  g.save();g.translate(x,y);g.scale(u,u);
+  g.globalCompositeOperation='source-over';g.globalAlpha=1;
+  g.strokeStyle=g.fillStyle='#f0cd78';g.lineCap='round';g.lineWidth=4;
+  function linea(p){g.beginPath();g.moveTo(p[0],p[1]);for(var i=2;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.stroke();}
+  function ovalo(a,b,c,d){g.beginPath();g.ellipse(a,b,c,d,0,0,TAU);g.fill();}
+  linea([0,0,330,-8]); // riendas
+  for(var i=0;i<3;i++){
+    var X=110+i*90,Y=Math.sin(T*7+i)*6,m=Math.sin(T*9+i)*10;
+    ovalo(X,Y,27,13);ovalo(X+33,Y-22,12,8);
+    linea([X+18,Y-5,X+29,Y-20]);
+    linea([X+30,Y-28,X+22,Y-48,X+12,Y-52]);linea([X+25,Y-40,X+34,Y-50]);
+    linea([X+16,Y+8,X+32+m,Y+30]);linea([X-16,Y+8,X-34-m,Y+28]);
+  }
+  g.beginPath();g.moveTo(-70,-18);g.quadraticCurveTo(-60,30,0,22);g.quadraticCurveTo(35,18,32,-12);g.lineTo(10,4);g.lineTo(-45,4);g.closePath();g.fill();
+  linea([-75,36,20,36,42,20]);linea([-40,22,-45,36]);linea([0,22,4,36]);
+  ovalo(-20,-15,19,21);ovalo(-12,-42,11,11);ovalo(-52,-18,22,20);
+  g.beginPath();g.moveTo(-24,-48);g.lineTo(-2,-50);g.lineTo(-30,-68);g.fill();
+  g.restore();
+  chispas.push({x:x-70*u,y:y+(R()*40-10)*u,vx:-30*u,vy:0,v:.9,c:R()<.5?gOro:gPlata});
+}
+var ultimo=0;
+function cuadro(ms){
+  requestAnimationFrame(cuadro);
+  if(ms-ultimo<32)return; // ~30 cuadros por segundo
+  var dt=Math.min(ms-ultimo,100)/1000;ultimo=ms;
+  var T=ms/1000,u=H/1080,cx=W*.19,top=H*.43,alto=H*.45,ancho=Math.min(W*.16,H*.24),giro=T*.16,i,p;
+  g.globalCompositeOperation='source-over';g.globalAlpha=1;g.drawImage(fondo,0,0);
+  for(i=0;i<cielo.length;i++){p=cielo[i];g.globalAlpha=.25+.6*Math.abs(Math.sin(T*p.s+p.f));img(gPlata,p.x*W,p.y*H,10*u,10*u);}
+  g.globalAlpha=1;
+  g.fillStyle='#24150d';g.fillRect(cx-22*u,top+alto-10*u,44*u,90*u);
+
+  for(i=0;i<items.length;i++){p=items[i];
+    var a=p.a+giro,r=ancho*p.t*p.r*(1-.09*((p.t*9)%1<.5));
+    p.z=Math.sin(a)*p.r;p.x=cx+Math.cos(a)*r;p.y=top+p.t*alto+Math.sin(a)*r*.2;p.c=Math.cos(a);
+  }
+  items.sort(function(a,b){return a.z-b.z;});
+  for(i=0;i<items.length;i++){p=items[i];
+    g.globalAlpha=1;g.globalCompositeOperation='source-over';
+    if(p.k===0){
+      var s=(32+p.t*43)*u;
+      g.save();g.translate(p.x,p.y);g.rotate(-p.c*.75);
+      g.drawImage(ramas[p.z<-.25?0:p.z<.4?1:2],-s/2,-s*.3,s,s*.75);g.restore();
+    }else if(p.k===1){
+      var d=(14+p.t*13+p.z*3)*u;g.globalAlpha=p.z<0?.55:1;img(p.o?plata:oro,p.x,p.y,d,d);
+    }else{
+      g.globalCompositeOperation='lighter';
+      var luz=p.k===3?.45+.35*Math.sin(T*3-p.f*.3):.6+.4*Math.sin(T*1.8+p.f);
+      g.globalAlpha=luz*(p.z<0?.45:1);
+      var q=(p.k===3?11:22)*u;img(p.o?gPlata:gOro,p.x,p.y,q,q);
+    }
+  }
+  // Estrella
+  g.globalCompositeOperation='lighter';g.globalAlpha=.75+.25*Math.sin(T*2);
+  img(gOro,cx,top,230*u,230*u);img(gPlata,cx,top,330*u,8*u);img(gPlata,cx,top,8*u,330*u);
+  g.globalCompositeOperation='source-over';g.globalAlpha=1;estrella(cx,top,42*u,Math.sin(T*.7)*.12);
+  // Regalos
+  var b=H*.92;
+  caja(cx-220*u,b-85*u,120*u,85*u,'#b58a34','#e8edf5');
+  caja(cx-105*u,b-58*u,90*u,58*u,'#8795b0','#d4a544');
+  caja(cx+90*u,b-105*u,105*u,105*u,'#1c3170','#e5c36c');
+  caja(cx+200*u,b-60*u,80*u,60*u,'#b58a34','#f4f7fc');
+
+  trineo(T,u);
+  // Fuegos artificiales al llegar Navidad
+  if(fiesta&&R()<.06){
+    var fx=W*(.1+R()*.8),fy=H*(.1+R()*.4),col=R()<.5?gOro:gPlata;
+    for(i=0;i<60;i++){var an=R()*TAU,v=(60+R()*240)*u;chispas.push({x:fx,y:fy,vx:Math.cos(an)*v,vy:Math.sin(an)*v,v:1,c:col});}
+  }
+  g.globalCompositeOperation='lighter';
+  for(i=chispas.length-1;i>=0;i--){p=chispas[i];
+    p.v-=dt*.55;if(p.v<=0){chispas.splice(i,1);continue;}
+    p.vy+=90*u*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;g.globalAlpha=p.v;img(p.c,p.x,p.y,22*u,22*u);
+  }
+  // Nieve
+  for(i=0;i<nieve.length;i++){p=nieve[i];
+    p.y+=dt*(.025+p.z*.065);if(p.y>1.02){p.y=-.02;p.x=R();}
+    g.globalAlpha=.3+p.z*.6;var n=(4+p.z*p.z*15)*u;
+    img(gPlata,p.x*W+Math.sin(T*.8+p.f)*25*u*p.z,p.y*H,n,n);
+  }
+}
+
+// Desplazamiento mínimo del texto para proteger pantallas OLED
+setInterval(function(){var m=Date.now()/60000;panel.style.marginLeft=Math.sin(m)*.4+'vw';},30000);
+
+// OK / Enter / clic: pantalla completa y evitar que el TV se apague
+function activar(){
+  var e=document.documentElement;
+  if(!document.fullscreenElement&&e.requestFullscreen)e.requestFullscreen().catch(function(){});
+  if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(function(){});
+}
+addEventListener('click',activar);addEventListener('keydown',activar);
+addEventListener('resize',medir);
+medir();tick();requestAnimationFrame(cuadro);
+})();
+</script>
+</body>
+</html>
